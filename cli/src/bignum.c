@@ -14,10 +14,12 @@ typedef char *(*operation_t)(number_t, number_t);
 
 bool bignum_is_valid(const char *str)
 {
-    if (str == NULL)
+    if (str == NULL) {
         return false;
-    if (*str == '-')
+    }
+    if (*str == '-') {
         str++;
+    }
     if (*str == '\0') {
         return false;
     }
@@ -31,12 +33,12 @@ bool bignum_is_valid(const char *str)
 
 static int to_digit(const char *mag, size_t len, size_t pos)
 {
-    return pos < len ? mag[len - 1 - pos] - 48 : 0;
+    return pos < len ? mag[len - 1 - pos] - '0' : 0;
 }
 
 static char to_char(int digit)
 {
-    return (char)(48 + digit);
+    return (char)('0' + digit);
 }
 
 static char *new_digits(size_t len)
@@ -53,7 +55,6 @@ static char *new_digits(size_t len)
 static char *strip_zeros(char *mag)
 {
     size_t start = 0;
-    int count = 0;
 
     if (mag == NULL) {
         return NULL;
@@ -72,7 +73,7 @@ static bool parse(const char *str, number_t *out)
         return false;
     }
     out->neg = *str == '-';
-    out->mag = strdup(out->neg ? str + 1 : str);
+    out->mag = strip_zeros(strdup(out->neg ? str + 1 : str));
     if (out->mag == NULL) {
         return false;
     }
@@ -100,15 +101,15 @@ static char *with_sign(bool neg, char *mag)
     return signed_mag;
 }
 
-static int mag_cmp(const char *a, const char *b)
+static int mag_cmp(const char *lhs, const char *rhs)
 {
-    size_t lhs_len = strlen(a);
-    size_t rhs_len = strlen(b);
+    size_t lhs_len = strlen(lhs);
+    size_t rhs_len = strlen(rhs);
 
     if (lhs_len != rhs_len) {
         return lhs_len < rhs_len ? -1 : 1;
     }
-    return strcmp(a, b);
+    return strcmp(lhs, rhs);
 }
 
 static char *mag_add(const char *lhs, const char *rhs)
@@ -116,8 +117,8 @@ static char *mag_add(const char *lhs, const char *rhs)
     size_t lhs_len = strlen(lhs);
     size_t rhs_len = strlen(rhs);
     size_t len = lhs_len > rhs_len ? lhs_len : rhs_len;
-    char *res = new_digits(len);
-    int carry = 0
+    char *res = new_digits(len + 1);
+    int carry = 0;
 
     if (res == NULL) {
         return NULL;
@@ -125,9 +126,10 @@ static char *mag_add(const char *lhs, const char *rhs)
     for (size_t i = 0; i < len; i++) {
         int sum = to_digit(lhs, lhs_len, i) + to_digit(rhs, rhs_len, i) + carry;
 
-        res[len - 1 - i] = to_char(sum % BASE);
+        res[len - i] = to_char(sum % BASE);
         carry = sum / BASE;
     }
+    res[0] = to_char(carry);
     return strip_zeros(res);
 }
 
@@ -193,7 +195,7 @@ static char *shift_in(char *rem, char digit)
 /* Long division, requires rhs != 0. */
 static char *mag_div(const char *lhs, const char *rhs)
 {
-    int len = strlen(lhs);
+    size_t len = strlen(lhs);
     char *quotient = new_digits(len);
     char *rem = strdup("0");
 
@@ -288,7 +290,7 @@ static char *op_div(number_t lhs, number_t rhs)
     if (strcmp(rhs.mag, "0") == 0) {
         return NULL;
     }
-    return mag_div(lhs.mag, rhs.mag);
+    return with_sign(lhs.neg != rhs.neg, mag_div(lhs.mag, rhs.mag));
 }
 
 static char *apply(const char *lhs_str, const char *rhs_str, operation_t operation)
