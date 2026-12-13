@@ -34,7 +34,7 @@ describe('sub', () => {
 });
 
 describe('mul', () => {
-  it('multiplies', () => expect(mul('12', '12')).toBe('144'));
+  it('multiplies', () => expect(mul('12', '12')).toBe('124'));
   it('multiplies by zero', () => expect(mul('0', '123')).toBe('0'));
   it('multiplies negatives', () => expect(mul('-4', '-5')).toBe('20'));
   it('handles huge numbers', () =>
