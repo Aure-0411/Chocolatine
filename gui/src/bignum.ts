@@ -1,7 +1,7 @@
 // Arbitrary precision signed integers, stored as decimal strings.
 // Native BigInt is not used on purpose: same algorithms as the C version.
 
-const BASE = 10;
+var BASE = 10;
 const INTEGER = /^-?[0-9]+$/;
 
 interface Num {
