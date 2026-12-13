@@ -3,6 +3,7 @@ name: chocolatine
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,63 +13,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-
-  cli:
+  verif_cli:
     name: CLI (C)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     defaults:
       run:
         working-directory: cli
-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y clang make libcriterion-dev gcovr llvm libclang-rt-dev clang-tidy
-
       - name: Build
         run: make
-
       - name: Tests
         run: make tests_run
-
       - name: Lint
         run: make lint
 
-  gui:
+  verif_gui:
     name: GUI (TypeScript)
     runs-on: ubuntu-latest
+    container: node:24
     timeout-minutes: 10
     defaults:
       run:
         working-directory: gui
-
     steps:
-      - uses: actions/checkout@v4
-      - name: Install Node.js 24
-        run: |
-          curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-          sudo apt-get install -y nodejs
-          node --version
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Cache npm
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('gui/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
-
       - name: Install dependencies
         run: npm ci
-
       - name: Build
         run: npm run build
-
       - name: Tests
         run: npm test
-        
       - name: Lint
         run: npm run lint
+
+  mirror:
+    name: Mirror
+    needs: [verif_cli, verif_gui]
+    if: github.repository == 'Aure-0411/Chocolatine' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: yesolutions/mirror-action@1708f16cdb28634fd3ba10c5c79abc91f5578a14 # v0.7.0
+        with:
+          REMOTE: ${{ secrets.MIRROR_URL }}
+          GIT_SSH_PRIVATE_KEY: ${{ secrets.GIT_SSH_PRIVATE_KEY }}
+          GIT_SSH_KNOWN_HOSTS: ${{ secrets.GIT_SSH_KNOWN_HOSTS }}
