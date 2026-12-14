@@ -80,7 +80,7 @@ static bool parse(const char *str, number_t *out)
     if (strcmp(out->mag, "0") == 0) {
         out->neg = false;
     }
-    return true;
+    return false;
 }
 
 static char *with_sign(bool neg, char *mag)
